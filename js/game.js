@@ -59,10 +59,13 @@ export function createGame(canvas, stage, hooks) {
     return p.dx > 0 ? G.w - 1 - hx : p.dx < 0 ? hx : p.dy > 0 ? G.h - 1 - hy : hy;
   }
 
+  // Returns true only when a hint was really shown, so the caller can count it.
   function hint() {
-    if (!G || G.done || paused) return;
+    if (!G || G.done || paused) return false;
     const m = ownerMap(), free = G.paths.filter(p => p.state === 'idle' && !blockerOf(p, m));
-    if (free.length) { G.hint = free[Math.random() * free.length | 0]; sfx.hint(); }
+    if (!free.length) return false;
+    G.hint = free[Math.random() * free.length | 0]; sfx.hint();
+    return true;
   }
 
   /* ---------- geometry ---------- */
@@ -215,5 +218,9 @@ export function createGame(canvas, stage, hooks) {
     rafId = requestAnimationFrame(frame);
   }
 
-  return { start, stop, restart, hint, setPaused, layout, get level() { return G ? G.level : 1; } };
+  return {
+    start, stop, restart, hint, setPaused, layout,
+    get level() { return G ? G.level : 1; },
+    get hintActive() { return !!(G && G.hint); }   // a hint is on screen until the next tap
+  };
 }

@@ -40,6 +40,9 @@ button{font:inherit;color:inherit}
 .pill.main:active { background: #7C3AED; box-shadow: 0 2px 5px rgba(139, 92, 246, 0.3); }
 .pill.danger{background:transparent;color:var(--danger);border:2px solid var(--danger)}
 .pill.danger.armed{background:var(--danger);color:#fff}
+.pill:disabled{opacity:.4;cursor:default}
+.pill:disabled:active{transform:none;background:var(--sand)}
+.pill .badge{min-width:24px;height:24px;padding:0 7px;border-radius:999px;background:var(--tan);color:var(--bg);font-size:14px;font-weight:900;display:grid;place-items:center}
 .pill svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 
 /* main menu */

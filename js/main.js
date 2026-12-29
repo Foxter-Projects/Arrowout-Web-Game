@@ -41,6 +41,29 @@ document.addEventListener('gesturestart', e => e.preventDefault()); // block pin
 /* ---------- game wiring ---------- */
 const HEART = '<svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>';
 
+/* ---------- hints ---------- */
+// Hints left per level, kept in memory. Reset, Try again and leaving the level do not refill it;
+// clearing the level does (so replaying a cleared level starts fresh).
+const hintBank = new Map();
+const hintsFor = n => n < CONFIG.hintsFromLevel ? Infinity : CONFIG.hintsPerLevel;
+function hintsLeft(n) { if (!hintBank.has(n)) hintBank.set(n, hintsFor(n)); return hintBank.get(n); }
+
+function renderHintBtn(level) {
+  const left = hintsLeft(level), limited = left !== Infinity;
+  $('#hintBadge').hidden = !limited;
+  $('#hintBadge').textContent = limited ? left : '';
+  $('#hint').disabled = limited && left <= 0;
+  $('#hint').setAttribute('aria-label', limited ? 'Hint, ' + left + ' left' : 'Hint');
+}
+
+function useHint() {
+  if (current !== 'game' || ovOpen() || game.hintActive) return;   // a hint already on screen costs nothing more
+  const level = game.level, left = hintsLeft(level);
+  if (left <= 0) return;
+  if (game.hint() && left !== Infinity) hintBank.set(level, left - 1);
+  renderHintBtn(level);
+}
+
 function renderHUD(s) {
   const hs = $('#hearts');
   if (hs.children.length !== MAX_HEARTS) hs.innerHTML = HEART.repeat(MAX_HEARTS);
@@ -50,6 +73,7 @@ function renderHUD(s) {
     if (s.hit && i === s.hearts) { void h.getBoundingClientRect(); h.classList.add('hit'); }
   });
   $('#lvl').textContent = 'Level ' + s.level;
+  renderHintBtn(s.level);
   $('#left').textContent = s.left + (s.left === 1 ? ' line left' : ' lines left');
 }
 
@@ -58,6 +82,7 @@ const game = createGame($('#c'), $('#stage'), {
   onWin: ({ level, hearts }) => {
     if (current !== 'game') return;
     markComplete(level);
+    hintBank.delete(level);
     showWin(level, hearts);
   },
   onLose: () => { if (current === 'game') showLose(); }
@@ -70,12 +95,13 @@ function startLevel(n) {
   game.start(n);
   $('#tip').textContent = n <= 2 ? 'Tap a line to slide it out the way its arrow points.'
     : n <= 4 ? 'A line can\u2019t leave if another line is in its way.'
+    : n === CONFIG.hintsFromLevel ? 'Hints are limited from here: ' + CONFIG.hintsPerLevel + ' per level.'
     : n > 1 && (n - 1) % STAGE === 0 ? 'Stage ' + (stageOf(n) + 1) + ': ' + stageName(n) + '. Expect more blocked lines from here.' : '';
 }
 
 $('#pause').onclick = () => { if (current === 'game' && !ovOpen()) showPause(); };
 $('#reset').onclick = () => { if (current === 'game' && !ovOpen()) game.restart(); };
-$('#hint').onclick = () => { if (current === 'game' && !ovOpen()) game.hint(); };
+$('#hint').onclick = useHint;
 
 /* ---------- overlay ---------- */
 const ov = $('#ov');
@@ -245,7 +271,7 @@ window.addEventListener('keydown', e => {
     else if (current !== 'menu') goBack();
   }
   if (current === 'game' && !ovOpen()) {
-    if (e.key === 'h') game.hint();
+    if (e.key === 'h') useHint();
     if (e.key === 'r') game.restart();
   }
 });
