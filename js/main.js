@@ -42,8 +42,8 @@ document.addEventListener('gesturestart', e => e.preventDefault()); // block pin
 const HEART = '<svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>';
 
 /* ---------- hints ---------- */
-// Hints left per level, kept in memory. Reset, Try again and leaving the level do not refill it;
-// clearing the level does (so replaying a cleared level starts fresh).
+// Hints left on the level being played. Every fresh start of a level (opening it, Reset,
+// Restart level, Try again) refills them, because hints belong to one attempt.
 const hintBank = new Map();
 const hintsFor = n => n < CONFIG.hintsFromLevel ? Infinity : CONFIG.hintsPerLevel;
 function hintsLeft(n) { if (!hintBank.has(n)) hintBank.set(n, hintsFor(n)); return hintBank.get(n); }
@@ -54,6 +54,12 @@ function renderHintBtn(level) {
   $('#hintBadge').textContent = limited ? left : '';
   $('#hint').disabled = limited && left <= 0;
   $('#hint').setAttribute('aria-label', limited ? 'Hint, ' + left + ' left' : 'Hint');
+}
+
+// Restarts the current level with full hints and hearts (Reset button, pause-menu Restart, R key).
+function restartLevel() {
+  hintBank.set(game.level, hintsFor(game.level));
+  game.restart();
 }
 
 function useHint() {
@@ -90,6 +96,7 @@ const game = createGame($('#c'), $('#stage'), {
 
 function startLevel(n) {
   n = Math.max(1, Math.min(n, MAX));
+  hintBank.set(n, hintsFor(n));   // a fresh start gets fresh hints
   closeOverlay();
   if (current !== 'game') show('game', 'push');
   game.start(n);
@@ -100,7 +107,7 @@ function startLevel(n) {
 }
 
 $('#pause').onclick = () => { if (current === 'game' && !ovOpen()) showPause(); };
-$('#reset').onclick = () => { if (current === 'game' && !ovOpen()) game.restart(); };
+$('#reset').onclick = () => { if (current === 'game' && !ovOpen()) restartLevel(); };
 $('#hint').onclick = useHint;
 
 /* ---------- overlay ---------- */
@@ -147,7 +154,7 @@ function showPause() {
   game.setPaused(true);
   const nodes = [
     pill('Resume', 'main', resume),
-    pill('Restart level', '', () => { closeOverlay(); game.restart(); }),
+    pill('Restart level', '', () => { closeOverlay(); restartLevel(); }),
     pill('Levels', '', () => { closeOverlay(); show('levels', 'replace'); }),
     pill('Main menu', '', () => { closeOverlay(); show('menu', 'replace'); }),
     pill('Sound: ' + (data.sound ? 'on' : 'off'), '', b => {
@@ -272,7 +279,7 @@ window.addEventListener('keydown', e => {
   }
   if (current === 'game' && !ovOpen()) {
     if (e.key === 'h') useHint();
-    if (e.key === 'r') game.restart();
+    if (e.key === 'r') restartLevel();
   }
 });
 
