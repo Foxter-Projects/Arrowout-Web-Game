@@ -79,6 +79,7 @@ h1{margin:0;text-align:center;font-weight:900;font-size:clamp(40px,12vw,62px);le
 /* level select */
 .pager{display:flex;align-items:center;justify-content:center;gap:18px;padding:12px 0 0}
 .pager b{min-width:110px;text-align:center;font-size:19px;color:#fff}
+.pager b small{display:block;margin-top:2px;font-size:12px;font-weight:700;color:var(--tan);letter-spacing:.04em;text-transform:uppercase}
 .grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
 .lv{aspect-ratio:1;border-radius:16px;border:3px solid transparent;font-weight:900;font-size:20px;cursor:pointer;position:relative;
   display:grid;place-items:center;background:var(--board);padding:0; box-shadow: 0 4px 6px rgba(0,0,0,0.3); color:#fff; transition: transform 0.1s, box-shadow 0.1s}

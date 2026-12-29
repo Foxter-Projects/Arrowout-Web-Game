@@ -1,18 +1,22 @@
 // Save data lives in localStorage on the player's device.
 // Shape: { v, furthest, completed:[levels], sound }
+import { CONFIG } from './config.js';
+
 const KEY = 'arrowout.save';
 const VERSION = 2;
-const MAX_LEVEL = 100000;
+const MAX_LEVEL = CONFIG.maxLevel;   // levels are 1..maxLevel
+const PARSE_LIMIT = 100000;          // sanity limit when reading save codes
 const CODE_PREFIX = 'AO1';
 
 const defaults = () => ({ v: VERSION, furthest: 1, completed: [], sound: true });
 const isLevel = n => Number.isInteger(n) && n >= 1 && n <= MAX_LEVEL;
+const toLevel = n => Number.isInteger(n) && n >= 1 ? Math.min(n, MAX_LEVEL) : 1;   // clamps old saves
 
 function sanitize(o) {
   if (!o || typeof o !== 'object') return defaults();
   const completed = [...new Set((Array.isArray(o.completed) ? o.completed : []).filter(isLevel))].sort((a, b) => a - b);
-  let furthest = isLevel(o.furthest) ? o.furthest : 1;
-  if (completed.length) furthest = Math.max(furthest, completed[completed.length - 1] + 1);
+  let furthest = toLevel(o.furthest);
+  if (completed.length) furthest = Math.min(MAX_LEVEL, Math.max(furthest, completed[completed.length - 1] + 1));
   return { v: VERSION, furthest, completed, sound: o.sound !== false };
 }
 
@@ -28,7 +32,7 @@ function load() {
   // Migrate the early prototype's keys (level / best / sound).
   const level = read('arrowout.level'), best = read('arrowout.best'), sound = read('arrowout.sound');
   if (level || best) {
-    const furthest = Math.max(isLevel(level) ? level : 1, isLevel(best) ? best : 1);
+    const furthest = Math.max(toLevel(level), toLevel(best));
     const completed = [];
     for (let i = 1; i < furthest; i++) completed.push(i);
     return sanitize({ furthest, completed, sound: sound !== false });
@@ -48,7 +52,7 @@ export function markComplete(level) {
     data.completed.push(level);
     data.completed.sort((a, b) => a - b);
   }
-  data.furthest = Math.max(data.furthest, level + 1);
+  data.furthest = Math.min(MAX_LEVEL, Math.max(data.furthest, level + 1));
   persist();
 }
 
@@ -78,8 +82,8 @@ function fromRanges(s) {
     const m = /^(\d+)(?:-(\d+))?$/.exec(part);
     if (!m) return null;
     const a = +m[1], b = m[2] ? +m[2] : a;
-    if (a < 1 || b < a || b > MAX_LEVEL) return null;
-    for (let x = a; x <= b; x++) res.push(x);
+    if (a < 1 || b < a || b > PARSE_LIMIT) return null;
+    for (let x = a; x <= Math.min(b, MAX_LEVEL); x++) res.push(x);   // anything above the last level is ignored
   }
   return res;
 }
@@ -108,7 +112,7 @@ export function importCode(raw) {
   let obj;
   try { obj = JSON.parse(unb64(parts[1])); } catch (e) { return { ok: false, message: 'The code could not be read.' }; }
   const completed = fromRanges(obj && obj.c);
-  if (!completed || !isLevel(obj.f)) return { ok: false, message: 'The code could not be read.' };
+  if (!completed || !Number.isInteger(obj.f) || obj.f < 1) return { ok: false, message: 'The code could not be read.' };
 
   const before = data.furthest;
   const merged = sanitize({

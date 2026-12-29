@@ -1,10 +1,13 @@
 import { data, persist, markComplete, setSound, exportCode, importCode, resetAll } from './storage.js';
 import { setEnabled, sfx } from './audio.js';
 import { createGame, MAX_HEARTS } from './game.js';
-import { CONFIG } from './config.js';
+import { CONFIG, stageOf } from './config.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const MAX = CONFIG.maxLevel;          // last level (see config.js)
+const STAGE = CONFIG.stageSize;       // levels per difficulty stage
+const stageName = n => CONFIG.stages[stageOf(n)];
 const DEV = new URLSearchParams(location.search).has('dev'); // adds a level jumper to the pause menu
 
 setEnabled(data.sound);
@@ -61,11 +64,13 @@ const game = createGame($('#c'), $('#stage'), {
 });
 
 function startLevel(n) {
+  n = Math.max(1, Math.min(n, MAX));
   closeOverlay();
   if (current !== 'game') show('game', 'push');
   game.start(n);
   $('#tip').textContent = n <= 2 ? 'Tap a line to slide it out the way its arrow points.'
-    : n <= 4 ? 'A line can only leave if nothing is in its way.' : '';
+    : n <= 4 ? 'A line can\u2019t leave if another line is in its way.'
+    : n > 1 && (n - 1) % STAGE === 0 ? 'Stage ' + (stageOf(n) + 1) + ': ' + stageName(n) + '. Expect more blocked lines from here.' : '';
 }
 
 $('#pause').onclick = () => { if (current === 'game' && !ovOpen()) showPause(); };
@@ -85,6 +90,20 @@ function openOverlay(title, text, nodes) {
 function closeOverlay() { ov.classList.add('hidden'); }
 
 function showWin(level, hearts) {
+  if (level >= MAX) {   // last level: finale instead of "Next level"
+    openOverlay('You finished Arrowout!', 'All ' + MAX + ' levels cleared. Thanks for playing.',
+      [pill('Levels', 'main', () => { closeOverlay(); show('levels', 'replace'); }),
+       pill('Play again from level 1', '', () => startLevel(1)),
+       pill('Main menu', '', () => { closeOverlay(); show('menu', 'replace'); })]);
+    return;
+  }
+  if (level % STAGE === 0) {   // last level of a stage
+    openOverlay('Stage ' + (stageOf(level) + 1) + ' cleared', stageName(level + 1) + ' levels come next. They are harder.',
+      [pill('Next level', 'main', () => startLevel(level + 1)),
+       pill('Levels', '', () => { closeOverlay(); show('levels', 'replace'); }),
+       pill('Main menu', '', () => { closeOverlay(); show('menu', 'replace'); })]);
+    return;
+  }
   openOverlay('Level ' + level + ' cleared',
     hearts === MAX_HEARTS ? 'Flawless. No hearts lost.' : 'You finished with ' + hearts + (hearts === 1 ? ' heart' : ' hearts') + ' left.',
     [pill('Next level', 'main', () => startLevel(level + 1)),
@@ -114,7 +133,7 @@ function showPause() {
     const step = el('div', 'stepper'), lab = el('span', '', 'Level ' + target);
     const prev = el('button', '', '\u2039'), next = el('button', '', '\u203A');
     prev.onclick = () => { target = Math.max(1, target - 1); lab.textContent = 'Level ' + target; };
-    next.onclick = () => { target++; lab.textContent = 'Level ' + target; };
+    next.onclick = () => { target = Math.min(MAX, target + 1); lab.textContent = 'Level ' + target; };
     step.append(prev, lab, next);
     nodes.push(step, pill('Dev: jump to level', '', () => startLevel(target)));
   }
@@ -124,29 +143,30 @@ function showPause() {
 /* ---------- menu ---------- */
 function renderMenu() {
   const fresh = data.completed.length === 0 && data.furthest === 1;
-  $('#playLabel').textContent = fresh ? 'Play' : 'Continue';
-  $('#playSub').textContent = 'Level ' + data.furthest;
+  const finished = data.completed.includes(MAX);
+  $('#playLabel').textContent = finished ? 'Play again' : fresh ? 'Play' : 'Continue';
+  $('#playSub').textContent = finished ? 'All ' + MAX + ' levels cleared' : 'Level ' + data.furthest;
   $('#foot').textContent = CONFIG.studio;
 }
-$('#playBtn').onclick = () => { sfx.tap(); startLevel(data.furthest); };
+$('#playBtn').onclick = () => { sfx.tap(); startLevel(data.completed.includes(MAX) ? 1 : data.furthest); };
 $('#levelsBtn').onclick = () => { sfx.tap(); levelPage = null; show('levels'); };
 $('#settingsBtn').onclick = () => { sfx.tap(); show('settings'); };
 $('#infoBtn').onclick = () => { sfx.tap(); show('about'); };
 
 /* ---------- level select ---------- */
-const PER_PAGE = 30;
+const PER_PAGE = STAGE;   // one page of the level select = one difficulty stage
 const LOCK = '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
 let levelPage = null;
 
 function renderLevels() {
-  const maxPage = Math.floor((data.furthest - 1) / PER_PAGE);
-  if (levelPage === null) levelPage = maxPage;
+  const maxPage = Math.ceil(MAX / PER_PAGE) - 1;
+  if (levelPage === null) levelPage = Math.floor((data.furthest - 1) / PER_PAGE);
   levelPage = Math.max(0, Math.min(levelPage, maxPage));
-  const start = levelPage * PER_PAGE + 1, end = start + PER_PAGE - 1;
-  $('#pageLabel').textContent = start + '\u2013' + end;
+  const start = levelPage * PER_PAGE + 1, end = Math.min(start + PER_PAGE - 1, MAX);
+  $('#pageLabel').innerHTML = start + '\u2013' + end + '<small>' + stageName(start) + '</small>';
   $('#prevPage').disabled = levelPage === 0;
   $('#nextPage').disabled = levelPage >= maxPage;
-  $('#progress').textContent = data.completed.length + ' cleared';
+  $('#progress').textContent = data.completed.length + ' / ' + MAX + ' cleared';
   const done = new Set(data.completed), grid = $('#grid'), cells = [];
   for (let n = start; n <= end; n++) {
     const b = el('button', 'lv');
