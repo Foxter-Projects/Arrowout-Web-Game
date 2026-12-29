@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0B1120">
+<meta name="color-scheme" content="dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Arrowout">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="description" content="Arrowout: slide every line out of the maze without hitting a blocker.">
+<title>Arrowout</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- Main menu -->
+  <section id="menu" class="screen active" aria-label="Main menu">
+    <button class="roundbtn info" id="infoBtn" aria-label="About Arrowout">i</button>
+    <div class="menu-body">
+      <svg class="hero" viewBox="0 0 240 240" aria-hidden="true">
+        <rect x="4" y="4" width="232" height="232" rx="30" class="hero-board"/>
+        <g class="hero-lines">
+          <g class="slide">
+            <path d="M20 20H100"/><polygon points="111,20 99,13 99,27"/>
+          </g>
+          <path d="M20 60H60V120"/><polygon points="60,131 53,119 67,119"/>
+          <path d="M220 20V100H180"/><polygon points="169,100 181,93 181,107"/>
+          <path d="M100 60H140V20"/><polygon points="140,9 133,21 147,21"/>
+          <path d="M20 220H100V180"/><polygon points="100,169 93,181 107,181"/>
+          <path d="M140 220H220V160"/><polygon points="220,149 213,161 227,161"/>
+          <path d="M140 140H180V180H140"/><polygon points="129,180 141,173 141,187"/>
+        </g>
+      </svg>
+      <h1>Arrowout</h1>
+      <p class="tag">Slide every line out of the maze.</p>
+      <div class="stack">
+        <button class="big main" id="playBtn"><span id="playLabel">Play</span><small id="playSub">Level 1</small></button>
+        <button class="big" id="levelsBtn">Levels</button>
+        <button class="big" id="settingsBtn">Settings</button>
+      </div>
+    </div>
+    <p class="foot" id="foot"></p>
+  </section>
+
+  <!-- Level select -->
+  <section id="levels" class="screen" aria-label="Level select">
+    <header class="topbar">
+      <button class="roundbtn back" data-back aria-label="Back">&#8249;</button>
+      <h2>Levels</h2>
+      <span class="count" id="progress"></span>
+    </header>
+    <div class="pager">
+      <button class="roundbtn" id="prevPage" aria-label="Previous levels">&#8249;</button>
+      <b id="pageLabel">1&ndash;30</b>
+      <button class="roundbtn" id="nextPage" aria-label="Next levels">&#8250;</button>
+    </div>
+    <div class="scroll"><div class="grid" id="grid"></div></div>
+  </section>
+
+  <!-- Game -->
+  <section id="game" class="screen" aria-label="Game">
+    <div class="hud">
+      <div class="hearts" id="hearts" aria-label="Lives"></div>
+      <div class="lvl"><b id="lvl">Level 1</b><span id="left"></span></div>
+      <div class="hudr"><button class="roundbtn" id="pause" aria-label="Pause"><i></i><i></i></button></div>
+    </div>
+    <div id="tip"></div>
+    <div id="stage"><canvas id="c"></canvas></div>
+    <div class="bar">
+      <button class="pill" id="hint">
+        <svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>Hint</button>
+      <button class="pill" id="reset">
+        <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5"/></svg>Reset</button>
+    </div>
+  </section>
+
+  <!-- Settings -->
+  <section id="settings" class="screen" aria-label="Settings">
+    <header class="topbar">
+      <button class="roundbtn back" data-back aria-label="Back">&#8249;</button>
+      <h2>Settings</h2>
+      <span class="count"></span>
+    </header>
+    <div class="scroll">
+      <div class="panel">
+        <div class="row">
+          <span>Sound</span>
+          <button class="toggle" id="soundBtn" role="switch" aria-checked="true"><i></i></button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>Back up your progress</h3>
+        <p class="note">Progress is stored on this device only. Copy a save code to keep a backup or move to another device.</p>
+        <button class="pill wide" id="exportBtn">Show my save code</button>
+        <div id="exportWrap" hidden>
+          <textarea id="exportBox" readonly rows="3" spellcheck="false"></textarea>
+          <button class="pill wide" id="copyBtn">Copy code</button>
+        </div>
+        <hr>
+        <label for="importBox" class="note">Restore from a save code. This only ever adds progress, it never lowers it.</label>
+        <textarea id="importBox" rows="3" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="Paste save code here"></textarea>
+        <button class="pill wide" id="importBtn">Restore progress</button>
+        <p class="msg" id="msg" role="status" aria-live="polite"></p>
+      </div>
+
+      <div class="panel">
+        <h3>Erase progress</h3>
+        <p class="note">Removes all cleared levels from this device. Export a save code first if you might want them back.</p>
+        <button class="pill wide danger" id="resetAll">Erase all progress</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- About -->
+  <section id="about" class="screen" aria-label="About">
+    <header class="topbar">
+      <button class="roundbtn back" data-back aria-label="Back">&#8249;</button>
+      <h2>About</h2>
+      <span class="count"></span>
+    </header>
+    <div class="scroll">
+      <div class="panel about">
+        <h3 id="abName">Arrowout</h3>
+        <p class="ver" id="abVer"></p>
+        <p class="studio" id="abStudio"></p>
+        <p class="author" id="abAuthor"></p>
+        <hr>
+        <p class="note">Tap a line and it slides out the way its arrow points, as long as nothing is in its way. Every blocked tap costs a heart.</p>
+        <p class="note">Your progress is saved on this device only. Use Settings to back it up.</p>
+        <p class="note" id="abCopy"></p>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<div class="ov hidden" id="ov" role="dialog" aria-modal="true" aria-labelledby="ovT">
+  <div class="card"><h2 id="ovT"></h2><p id="ovP"></p><div class="col" id="ovB"></div></div>
+</div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
